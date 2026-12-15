@@ -25,7 +25,9 @@ API keys belong to projects. The key secret is shown once and stored as an HMAC-
 
 The operator console has its own frontend bundle, generated client, session purpose, and routes. Staff access requires the staff flag, the configured network boundary, and a checked second factor. Passkeys are primary, with TOTP as a supported fallback.
 
-Second-factor challenges, session age, factor freshness, failure limits, and audit records constrain staff access. Dashboard and staff session cookies do not authenticate each other's purpose. Read-only staff impersonation is audited and visible through the customer's audit model.
+The staff session is a bearer token, not a cookie. A mailed sign-in link opens the console, which trades the single-use token for a session and keeps it in per-tab storage. Every staff route reads only the `Authorization` header, so there is no ambient credential to forge across sites. The staff API runs as its own `staff` role; in the cluster it listens on its pod's loopback address, reachable only through a private-network proxy in the same pod, and the public API no longer opens the staff port.
+
+Second-factor challenges, session age, factor freshness, failure limits, and audit records constrain staff access. Dashboard and staff sessions do not authenticate each other's purpose. Read-only staff impersonation is audited and visible through the customer's audit model.
 
 ## Tenant boundaries
 
@@ -43,15 +45,17 @@ MIME, SMTP, DNS, report, template, and workflow parsers have explicit limits. At
 
 HTML mail, template variables, and filenames remain untrusted content. Template substitution escapes HTML text and quoted attributes but cannot make arbitrary script, CSS, or URL contexts safe. Downloads use attachment disposition, restrictive content policy, and a passive-type allowlist.
 
-Recipient pages use purpose-bound signed tokens and do not run customer scripts. Tracking redirects select stored links and apply tenant checks and kill switches. The hostname mapping binds custom tracking hosts to the owning project.
+The dashboard, website and docs send security headers: HTTPS only, no framing by other sites, and a content security policy. Recipient pages use purpose-bound signed tokens and do not run customer scripts. Tracking redirects select stored links and apply tenant checks and kill switches. The hostname mapping binds custom tracking hosts to the owning project.
 
 ## Secrets and cryptography
 
 DKIM private keys and selected signing material use envelope encryption with key-version metadata. Hosted-page and tracking keys have explicit lifecycle states. Routine rotation preserves verification of existing tokens; compromise state restricts what an old token can authorize.
 
+When the SES relay is on, each sending domain's DKIM private key is also held by AWS, in that domain's sending region only, and AWS processes the content and recipients of relayed mail. The public legal pages list AWS as a subprocessor for this reason.
+
 Downloads use scoped, expiring signatures. Export authorization also checks the named member's current organization access. Secret-bearing API responses and signed links are redacted from MCP output according to policy.
 
-Runtime configuration supports secret files, and deployment material scopes secrets by role. Production boot checks reject selected development overrides. The briefing contains no runtime secret values, environment files, customer data, or infrastructure credentials.
+Runtime configuration supports secret files, and deployment material scopes secrets by role. The SES relay uses separate AWS identities: a send-only user for the mail pods, a control-plane user for the scheduler, and a provisioning user kept in an operator shell. Each IAM policy names its regions explicitly. Production boot checks reject selected development overrides. The briefing contains no runtime secret values, environment files, customer data, or infrastructure credentials.
 
 ## Abuse and privacy controls
 
@@ -61,4 +65,4 @@ Contact erasure immediately hides the identity and queues removal of its persona
 
 Telemetry scrubbing removes credential headers, cookies, bodies, and selected content fields, and redacts address local parts. SMTP transcripts omit body payload and authentication arguments. These controls describe implementation behavior; a buyer's compliance review also depends on its policies, contracts, and actual operating practices.
 
-Implementation evidence: [security and tenancy](../reference/source-map.md#s15-security-and-tenancy), [MCP](../reference/source-map.md#s16-hosted-mcp), [receiving](../reference/source-map.md#s06-receiving-and-forwarding), and [retention](../reference/source-map.md#s14-billing-and-retention).
+Implementation evidence: [security and tenancy](../reference/source-map.md#s15-security-and-tenancy), [relay credentials](../reference/source-map.md#s20-delivery-routing-and-ses-relay), [MCP](../reference/source-map.md#s16-hosted-mcp), [receiving](../reference/source-map.md#s06-receiving-and-forwarding), and [retention](../reference/source-map.md#s14-billing-and-retention).

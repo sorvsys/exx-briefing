@@ -8,9 +8,9 @@ A sign-in link and a product newsletter have different operating needs. The syst
 
 ### Application email
 
-A developer creates a project, verifies a sending domain, creates a scoped API key, and sends an email. The request can include HTML, plain text, attachments, tags, a published template, or a scheduled time. An idempotency key lets the application retry an uncertain HTTP response safely.
+A developer creates a project, verifies a sending domain (and picks its sending region), creates a scoped API key, and sends an email. The request can include HTML, plain text, attachments, tags, a published template, or a scheduled time. An idempotency key lets the application retry an uncertain HTTP response safely.
 
-The send response supplies an email ID after durable acceptance. Delivery continues asynchronously. The developer can inspect each recipient, see every attempt, retrieve the SMTP transcript, and subscribe to signed events. A remote server's acceptance is visible separately from a later bounce or complaint.
+The send response supplies an email ID after durable acceptance. Delivery continues asynchronously. The developer can inspect each recipient, see every attempt and which way it went (the own MTA or the SES relay), retrieve its transcript, and subscribe to signed events. A remote server's acceptance is visible separately from a later bounce or complaint.
 
 ### Incoming email
 
@@ -34,12 +34,12 @@ Workflow versions and step history persist in Postgres. A run keeps the version 
 
 | Surface | Primary user | Responsibilities |
 |---|---|---|
-| Customer dashboard | Developers and organization members | Email and receiving logs, domains, keys, webhooks, templates, contacts, segments, topics, broadcasts, workflows, usage, billing, team, account sessions |
+| Customer dashboard | Developers and organization members | Email and receiving logs, domains and their sending regions, keys, webhooks, templates, contacts, segments, topics, broadcasts, workflows, usage, billing, team, account sessions |
 | Public API | Customer applications | Project-scoped email and audience resources, events, workflows, metrics, delivery evidence |
 | SDKs | Developers | TypeScript, Python, Go, and Rust access to the public contract; SMTP helpers and webhook verification |
 | Hosted MCP endpoint | Customer-controlled AI clients | Reviewed tools over public API operations using the customer's API key and permissions |
 | Hosted pages | Email recipients | Unsubscribe, preferences, double opt-in confirmation, and shared broadcast reports |
-| Operator console and CLI | Platform staff | Sending pools, IPs, warmup, review holds, bans, queues, dead letters, health, audit, and operational controls |
+| Operator console and CLI | Platform staff | Sending pools, IPs, warmup, delivery routing and the SES relay switch, review holds, bans, queues, dead letters, health, audit, and operational controls |
 | Documentation site | Integrating developers | API reference, guides, setup examples, and SDK documentation |
 | Public website | Prospective customers | Product explanation and account entry points |
 

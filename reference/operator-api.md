@@ -2,7 +2,7 @@
 
 Staff sessions, network access policy, and required second-factor checks protect operator resources. Authentication and factor-enrollment routes implement the entry boundary. These routes are separate from the customer dashboard and public bearer-key API.
 
-This inventory contains **53 operations across 51 paths**, read from `openapi/admin.json` in the source evidence snapshot. It is a route index; the source contract defines request bodies, schemas, responses, and exact authorization.
+This inventory contains **62 operations across 59 paths**, read from `openapi/admin.json` in the source evidence snapshot. It is a route index; the source contract defines request bodies, schemas, responses, and exact authorization.
 
 ## Resource index
 
@@ -11,6 +11,7 @@ This inventory contains **53 operations across 51 paths**, read from `openapi/ad
 | [audit](#audit) | 1 |
 | [auth](#auth) | 11 |
 | [bans](#bans) | 2 |
+| [delivery](#delivery) | 9 |
 | [health](#health) | 1 |
 | [ips](#ips) | 6 |
 | [keys](#keys) | 3 |
@@ -30,9 +31,9 @@ This inventory contains **53 operations across 51 paths**, read from `openapi/ad
 
 | Method | Path | Operation ID | Summary |
 |---|---|---|---|
-| `POST` | `/admin/auth/logout` | `admin_logout` |  |
+| `POST` | `/admin/auth/logout` | `admin_logout` | Ends the session on the server; the console then forgets its token. |
 | `POST` | `/admin/auth/magic-link` | `request_admin_link` | Mails a login link to a staff address (answers 202 for any address). |
-| `GET` | `/admin/auth/magic-link/callback` | `admin_link_callback` | Opens a staff session (no second factor yet), then the admin SPA. |
+| `POST` | `/admin/auth/magic-link/exchange` | `exchange_admin_link` | Trades a mailed link's token (once) for a staff session (no second factor yet). A used, expired or unknown link, a dashboard one, and one of an address no longer staff or banned since answer `exx_link_expired` (410). |
 | `POST` | `/admin/auth/passkey/login/finish` | `finish_passkey_login` |  |
 | `POST` | `/admin/auth/passkey/login/start` | `start_passkey_login` |  |
 | `POST` | `/admin/auth/passkey/register/finish` | `finish_passkey_registration` |  |
@@ -48,6 +49,20 @@ This inventory contains **53 operations across 51 paths**, read from `openapi/ad
 |---|---|---|---|
 | `POST` | `/admin/bans` | `ban` |  |
 | `POST` | `/admin/bans/lift` | `unban` |  |
+
+## delivery
+
+| Method | Path | Operation ID | Summary |
+|---|---|---|---|
+| `GET` | `/admin/delivery/regions` | `list_relay_regions` | Every sending region, in the spec's display order, with its relay state: one consistent read of the policy, then the account reads. |
+| `PUT` | `/admin/delivery/regions/{region}` | `set_relay_region` | Opens a relay-only region to customers or closes it, audited `relay.region_enable` or `relay.region_disable` with the region and the note (under the relay settings, where the console reads the relay's history). It sets the value asked for: no version is named, as the row's version also moves with its breaker, and a value that already holds writes nothing (`relay_store::change_region_enabled`). A native region is always open (422). |
+| `POST` | `/admin/delivery/regions/{region}/breaker/close` | `close_region_breaker` | Closes the account breaker of one sending region, audited `relay.breaker_close` with the note and the region. A closed breaker stays as it is. |
+| `GET` | `/admin/delivery/relay/readiness` | `get_relay_readiness` | The relay readiness of an org: its tenants and each live domain's identities, each domain counted in its own sending region (ADR-0069). |
+| `PUT` | `/admin/delivery/routes/{scope}/{scope_id}` | `set_delivery_route` | Sets one route row to the body's values (a field left out or `null` inherits), creating it when `expected_version` is `null`. The global row's path is `/admin/delivery/routes/global/global`. |
+| `DELETE` | `/admin/delivery/routes/{scope}/{scope_id}` | `delete_delivery_route` | Deletes an org or pool row (its fields then inherit), audited `delivery_route.delete`; the global and stream rows are changed, never deleted (422). |
+| `GET` | `/admin/delivery/routing` | `get_delivery_routing` | The routing policy, read in one consistent snapshot. |
+| `POST` | `/admin/delivery/routing/breaker/close` | `close_relay_breaker` | Closes the account breaker of the relay's single-stack region, audited `relay.breaker_close` with the note and the region. A closed breaker stays as it is. Kept for scripts and runbooks: `POST /admin/delivery/regions/{region}/breaker/close` closes any region's. |
+| `PUT` | `/admin/delivery/routing/settings` | `set_relay_settings` | Turns the relay (`ses_enabled`) or relayed forwards on or off, both in one transaction when both are given. A value that already holds writes nothing. |
 
 ## health
 
@@ -84,13 +99,13 @@ This inventory contains **53 operations across 51 paths**, read from `openapi/ad
 | `PUT` | `/admin/orgs/{id}/enterprise` | `set_org_enterprise` | Sets an org's own limits and price; an org already on the plan gets them at once. Audited `enterprise.limits`. |
 | `DELETE` | `/admin/orgs/{id}/enterprise` | `remove_org_enterprise` | Removes an org's own limits; an org on the plan goes back to free. Its private Polar product stays in Polar (subscriptions are cancelled in Polar). Audited `enterprise.remove`. |
 | `POST` | `/admin/orgs/{id}/enterprise/apply` | `apply_org_enterprise` | Puts the org on the enterprise plan now, without a Polar checkout (an invoiced deal or a trial). Needs its limits first. Audited `enterprise.apply`. |
-| `POST` | `/admin/orgs/{id}/enterprise/checkout` | `checkout_org_enterprise` | What staff are told when another Polar customer has the first owner's email. A hosted checkout of the org's private Polar product at its price (created the first time, repriced when the price changed), for the org's Polar customer (made with its first verified owner's email when Polar has none): the link to send the customer. Paying puts the org on the enterprise plan. Audited `enterprise.checkout`. |
+| `POST` | `/admin/orgs/{id}/enterprise/checkout` | `checkout_org_enterprise` | A hosted checkout of the org's private Polar product at its price (created the first time, repriced when the price changed), for the org's Polar customer (made with its first verified owner's email when Polar has none): the link to send the customer. Paying puts the org on the enterprise plan. Audited `enterprise.checkout`. |
 
 ## projects
 
 | Method | Path | Operation ID | Summary |
 |---|---|---|---|
-| `GET` | `/admin/compliance` | `list_compliance` | Every project with recipients in the window, worst first (pause, warn, then by bounce and complaint rate). |
+| `GET` | `/admin/compliance` | `list_compliance` | Every project with recipients in the window, worst first (pause, warn, ok, then those too few to judge; within each by bounce and complaint rate). |
 | `GET` | `/admin/inbound` | `inbound_abuse` | Received mail per window: the projects receiving the most, their quarantines and forwards, the spam score distribution, the review queue's held received mail. |
 | `GET` | `/admin/projects/{id}` | `get_project` |  |
 | `POST` | `/admin/projects/{id}/pause` | `pause_project` | Pauses a project by hand (reason shown to its owners' API calls). |

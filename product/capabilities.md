@@ -13,8 +13,11 @@ The platform's product areas share the same organization, project, authorization
 | Direct delivery | MX discovery, source-IP binding, SMTP, recipient classification, retries | `exx-mta`, `exx-dns`, `exx-smtp-client` |
 | Transport policy | Opportunistic TLS, enforced MTA-STS, and DANE where authenticated DNS permits it | `exx-dns`, `exx-smtp-client` |
 | Traffic control | Separate streams and pools, warmup, per-site throttling, connection reuse, circuit breakers | `exx-mta` |
-| Delivery evidence | Attempt summaries and stored transcripts; recipient-specific results | `exx-queue`, `exx-blob`, API email handlers |
-| Feedback | DSN bounces, ARF complaints, suppression, and report deduplication | `exx-feedback`, `exx-inbound`, `exx-audience` |
+| Delivery routing | Per-job route (own MTA, SES relay, hybrid share or hold) from staff policy at global, stream, pool and organization scope | `exx-mta::route`, `exx-queue::relay_store`, operator delivery routes |
+| SES relay | One-recipient handoffs behind a dispatch-intent barrier, BYODKIM identities and a tenant per organization, SES feedback through SQS | `exx-core::relay`, `exx-ses`, `exx-ops::relay`, `exx-ops::relay_feedback` |
+| Sending regions | A region per domain: Singapore native, US East and EU Ireland relay-only and opened by staff | `docs/specs/hosting.toml`, domain handlers |
+| Delivery evidence | Attempt summaries with their transport, stored SMTP or relay transcripts, recipient-specific results | `exx-queue`, `exx-blob`, API email handlers |
+| Feedback | DSN bounces, ARF complaints, SES events, suppression, and report deduplication | `exx-feedback`, `exx-inbound`, `exx-queue::relay_feedback`, `exx-audience` |
 
 ## Receiving and audience
 
@@ -56,14 +59,14 @@ The platform's product areas share the same organization, project, authorization
 
 ## Behavioral boundaries
 
-SMTP `delivered` means that a recipient's mail server accepted the message. Inbox placement remains the receiving provider's decision. A later bounce or complaint can update an accepted recipient's outcome.
+SMTP `delivered` means that a recipient's mail server accepted the message. On the relay path, `delivered` comes only from an SES delivery event; until then the recipient reads `sent`. Inbox placement remains the receiving provider's decision. A later bounce or complaint can update an accepted recipient's outcome.
 
-The delivery engine uses at-least-once semantics. A crash after the remote final acceptance and before the local result commit can cause another attempt. HTTP idempotency prevents repeated request acceptance within its supported scope; it does not remove that SMTP uncertainty window.
+The delivery engine uses at-least-once semantics. A crash after the remote final acceptance and before the local result commit can cause another attempt. The relay path never sends twice after an uncertain handoff; such a recipient may instead stay at `sent` without a final status. HTTP idempotency prevents repeated request acceptance within its supported scope; it does not remove that SMTP uncertainty window.
 
 Address verification uses syntax, DNS, local datasets, and suppression state. It does not contact a mailbox or establish that a person or inbox exists. Open tracking is affected by proxies and scanners; machine-hit filtering improves interpretation without proving human readership.
 
 Resend compatibility applies to the documented API resources and tested SDK behavior. exx.sh's workflow API has its own contract. The [developer guide](../developer/README.md#compatibility-scope) distinguishes the shared resources from exx.sh extensions.
 
-The current outbound transport uses IPv4 sending. Customer-dedicated sending IPs, multi-region failover, authoritative-zone DNSSEC signing, and TLS reporting are separate from the capabilities described here. The code's DANE support concerns validation of recipient-domain TLS policy.
+The own MTA sends over IPv4 from Singapore. Other sending regions exist only through the SES relay and stay closed until staff open them. Customer-dedicated sending IPs as a product offer, automatic failover between regions, authoritative-zone DNSSEC signing, and TLS reporting are separate from the capabilities described here. The code's DANE support concerns validation of recipient-domain TLS policy.
 
 Implementation evidence: [delivery](../reference/source-map.md#s04-delivery-engine), [developer contracts](../reference/source-map.md#s11-developer-contracts), [audience](../reference/source-map.md#s07-audience-and-consent), and [operations](../reference/source-map.md#s13-operations-and-recovery).

@@ -16,6 +16,8 @@ The send service, delivery recorder, feedback processor, domain service, contact
 | Contacts | `contact.created`, `contact.updated`, `contact.deleted` | Contact changes supported by the event contract |
 | Opt-in extensions | `exx.attempt.recorded`, `exx.project.paused`, `exx.message.held` | Additional delivery or operational evidence |
 
+Mail carried by the SES relay emits the same events. Its recipients read `sent` until SES reports a result; the SES event then produces `email.delivered`, `email.bounced`, `email.complained`, `email.failed` or the first `email.delivery_delayed`, exactly as native feedback does.
+
 Contact imports do not emit a webhook for every imported contact. Custom application events feed contact activity and workflow consumption; they are a separate API from customer webhook event subscriptions.
 
 ## Fan-out and delivery
@@ -35,7 +37,7 @@ flowchart TB
 
 The fan-out worker claims undispatched, unblocked events. It matches the project's enabled subscriptions and optional domain filters, creates unique endpoint/event delivery rows, and marks the event dispatched in one transaction.
 
-The sender claims due deliveries, applies the outbound network guard, signs the body, and posts it without holding a database transaction. It records the HTTP outcome, a bounded response excerpt, timing, and the next retry. A failed result commit leaves work eligible for another attempt after its lease.
+The sender claims due deliveries, applies the outbound network guard (an endpoint URL must resolve to a public address), signs the body, and posts it without holding a database transaction. It records the HTTP outcome, a bounded response excerpt, timing, and the next retry. A failed result commit leaves work eligible for another attempt after its lease.
 
 ## Signing and consumer behavior
 

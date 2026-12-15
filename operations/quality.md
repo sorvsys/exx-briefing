@@ -11,9 +11,10 @@ The repository includes protocol tests, database integration tests, generated-co
 | Database integration | Claims, fencing, scope, concurrent quotas, events and state changes | Crate integration suites using real Postgres and the connection pooler |
 | Storage and cache integration | Object persistence, retries, cache degradation and fallbacks | Blob, queue, sending and cache suites |
 | SMTP simulation | Acceptance, deferral, greylisting, rejection, disconnects, TLS and asynchronous feedback | Scriptable `smtp-sim` fleet |
+| Relay fakes | SES and SQS answers, refusals, timeouts and feedback events, without an AWS account; a property-tested route resolver and a local LocalStack demo | In-process HTTP fakes in `crates/exx-ses/tests`, `crates/exx-mta/tests/route.rs`, `moon run root:demo-relay` |
 | SDK contracts | Resend-client behavior, generated response shapes, native SDK parity, webhook verification | `tests/e2e`, `sdks/*`, shared fixtures |
 | Browser flows | Dashboard and staff authentication, resource changes, audience, campaigns and workflows | Application Playwright suites |
-| Fuzzing | SMTP, MIME, feedback, DNS, report, token, template and rule input | `fuzz` targets and CI tasks |
+| Fuzzing | SMTP, MIME, feedback, SES event, DNS, report, token, template and rule input | `fuzz` targets and CI tasks |
 | Failure drills | Crashes, dependency faults, lease recovery and pressure | Failpoints, Toxiproxy, chaos scripts and demos |
 | Repository gates | Layering, contracts, specs, links, design tokens, bundles, dependencies and secret scanning | Tooling and CI workflows |
 
@@ -29,7 +30,7 @@ The SDK contract environment checks real responses against the OpenAPI document.
 
 | Gate | Configured minimum or rule | Interpretation |
 |---|---|---|
-| Engine Rust coverage | 100% line threshold for the designated engine crate set | A configured requirement checked by the coverage tooling |
+| Engine Rust coverage | 100% line threshold for the designated engine crate set, which includes `exx-ses` | A configured requirement checked by the coverage tooling |
 | Other Rust coverage | 95% line threshold | Subject to the source tool's explicit exclusion policy |
 | TypeScript and handwritten SDK facades | 95% line threshold | Generated code follows generation/parity checks |
 | Generated clients and contracts | No unexpected generation diff | Source handlers, schemas and clients must agree |

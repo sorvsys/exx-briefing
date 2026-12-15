@@ -45,13 +45,15 @@ The forwarding worker reads eligible stored mail, applies rule matching and loop
 
 The From address is the address that received the original message, with the original author identified in the display name. Reply-To preserves a valid original reply address or sender. Trace headers preserve origin and hop information, and forwarded messages are marked as automatically generated.
 
-Each forward consumes sending quota and billed accepted-recipient volume. The original receipt uses the independent receiving budget. Forwarding is bounded by hop and loop checks, excludes automatic mail according to policy, and avoids forwarding quarantined content.
+Forwards go out through the platform's own MTA unless staff allow relayed forwards, which are off by default. Each forward consumes sending quota and billed accepted-recipient volume. The original receipt uses the independent receiving budget. Forwarding is bounded by hop and loop checks, excludes automatic mail according to policy, and avoids forwarding quarantined content.
 
 ## Bounces and complaints
 
 Outgoing return paths carry signed VERP tokens that help attribute a report to a sent message or recipient. The parser recognizes standard delivery-status notifications, abuse reports, selected non-standard bounces, and automatic replies.
 
 DSN parsing processes recipient blocks and diagnostics. ARF handling identifies complaint type and original message information. Attribution checks prevent a recipient-bound return path from changing another recipient's outcome.
+
+Mail sent through the SES relay gets its feedback another way. SES publishes delivery, bounce, complaint and delay events to SNS, which delivers them to an SQS queue with a dead-letter queue. The scheduler leader long-polls that queue, stores each event in an inbox table before deleting it from SQS, and matches it on the SES message ID and the platform's own tags, never on `Message-ID`. It then applies the event through the same recipient transitions, suppressions, outbox events and webhooks as a native report.
 
 Feedback processing deduplicates repeated reports and records recipient changes, suppressions, and events in the same transaction. A qualifying complaint also unsubscribes the project's matching contact. Low-confidence reports follow stricter application rules than structured, attributed reports.
 

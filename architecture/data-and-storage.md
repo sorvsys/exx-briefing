@@ -28,6 +28,7 @@ Organization membership governs dashboard access and billing responsibilities. A
 | Identity and access | `users`, `sessions`, `orgs`, `org_members`, `projects`, `api_keys`, `invites` | Authentication, membership, authorization and project identity |
 | Domains | `domains`, `dkim_keys`, `dkim_rotations`, `dns_zone_versions` | Ownership, signing material and authoritative-zone publication |
 | Sending | `messages`, `message_recipients`, `delivery_jobs`, `delivery_attempts`, `attempt_recipients` | Accepted mail, leased work, attempts and recipient outcomes |
+| Delivery routing and relay | `delivery_routes`, `relay_settings`, `relay_regions`, `relay_dispatch_intents`, `relay_events`, `ses_identities`, `ses_tenants` | Staff routing policy, the relay switch, per-region account state and breaker, the send barrier, SES feedback inbox, and SES identities and tenants |
 | Events | `outbox_events`, `webhooks`, `webhook_deliveries`, `webhook_delivery_attempts` | Committed changes and independently retried notifications |
 | Receiving | `received_emails`, received-part and attachment records, forwarding tables | Parsed received mail, object references, confirmed destinations and forwarding history |
 | Audience | `contacts`, `contact_properties`, `segments`, `segment_members`, `topics`, `contact_topics`, `contact_consent_events` | Contact identity, selection and consent |
@@ -44,6 +45,7 @@ The [source register](../reference/source-map.md#s10-data-and-storage) names the
 |---|---|---|
 | Sent MIME | Final signed message bytes | The accepted message holds the key, size and digest |
 | SMTP transcript | Compressed structured conversation | An attempt holds summary data and the transcript reference |
+| Relay transcript | Handoff and the SES events for that attempt | A relay attempt holds the relay message ID and the transcript reference |
 | Feedback source | Raw inbound feedback where retained | Feedback processing retains attribution and result metadata |
 | Received MIME | Raw message with the platform's trace and authentication results | Received rows and part offsets identify bodies and downloadable attachments |
 | Imports and exports | Uploaded CSV, error reports and generated export files | Durable jobs track processing, authorization and expiry |

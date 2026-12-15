@@ -2,7 +2,7 @@
 
 Dashboard sessions authenticate these customer-facing routes. Mutating authenticated requests require CSRF protection, and each resource operation checks organization membership and its permission set. Authentication and signed confirmation routes have their own checks.
 
-This inventory contains **193 operations across 138 paths**, read from `openapi/dash.json` in the source evidence snapshot. It is a route index; the source contract defines request bodies, schemas, responses, and exact authorization.
+This inventory contains **196 operations across 141 paths**, read from `openapi/dash.json` in the source evidence snapshot. It is a route index; the source contract defines request bodies, schemas, responses, and exact authorization.
 
 ## Resource index
 
@@ -11,11 +11,11 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 | [alerts](#alerts) | 4 |
 | [api-keys](#api-keys) | 3 |
 | [audiences](#audiences) | 9 |
-| [auth](#auth) | 10 |
+| [auth](#auth) | 12 |
 | [billing](#billing) | 2 |
 | [broadcasts](#broadcasts) | 22 |
 | [contacts](#contacts) | 25 |
-| [domains](#domains) | 8 |
+| [domains](#domains) | 9 |
 | [emails](#emails) | 9 |
 | [events](#events) | 4 |
 | [exports](#exports) | 3 |
@@ -72,6 +72,8 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 | `GET` | `/dash/auth/oauth/{provider}/callback` | `finish_oauth` | Back from the provider: a session for the account's user (linked by a verified email, created on first login), then the dashboard; any failure lands on the login page. |
 | `GET` | `/dash/auth/oauth/{provider}/start` | `start_oauth` | To the provider's consent page. |
 | `GET` | `/dash/me` | `me` | The logged-in user, their orgs and the session's CSRF token. |
+| `GET` | `/dash/me/invites` | `list_my_invites` | The open invites of the signed-in person's address (not expired), to orgs they are not in; a login accepts them all, and so does accepting one here. |
+| `POST` | `/dash/me/invites/{id}/accept` | `accept_invite` | Accepts an open invite of the signed-in person's address: they join its org with its role. The answer is the org joined; the dashboard stays in the org it shows. |
 | `GET` | `/dash/me/sessions` | `list_sessions` | The person's live dashboard sessions, newest first, the one asking marked. |
 | `POST` | `/dash/me/sessions/revoke-others` | `revoke_other_sessions` | Signs the person out of every other browser: their other dashboard sessions end at once. |
 
@@ -80,7 +82,7 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 | Method | Path | Operation ID | Summary |
 |---|---|---|---|
 | `POST` | `/dash/orgs/{org}/billing/checkout` | `billing_checkout` | A hosted checkout for the org to subscribe to `plan`, for the org's Polar customer (made with the member's email and the org's name on its first checkout). |
-| `POST` | `/dash/orgs/{org}/billing/portal` | `billing_portal` | The customer portal (invoices, payment method, cancel): the org's subscription's customer, when it is the member's own or the org's (an earlier release's); without a subscription, the org's or the member's customer. |
+| `POST` | `/dash/orgs/{org}/billing/portal` | `billing_portal` | The customer portal (invoices, payment method, cancel). |
 
 ## broadcasts
 
@@ -151,6 +153,7 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 | `GET` | `/dash/projects/{project}/domains/{id}/dmarc` | `get_dmarc_summary` | Summarize a domain's DMARC reports |
 | `GET` | `/dash/projects/{project}/domains/{id}/dmarc/reports` | `list_dmarc_reports` | List a domain's DMARC reports |
 | `POST` | `/dash/projects/{project}/domains/{id}/verify` | `verify_domain` | Verify a domain |
+| `GET` | `/dash/projects/{project}/regions` | `list_regions` | List sending regions |
 
 ## emails
 
@@ -189,7 +192,7 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 |---|---|---|---|
 | `POST` | `/dash/projects/{project}/emails/verify` | `verify_email` | Verify address quality |
 | `GET` | `/dash/projects/{project}/emails/{id}/attempts` | `list_attempts` | List delivery attempts |
-| `GET` | `/dash/projects/{project}/emails/{id}/attempts/{attempt_id}/transcript` | `get_transcript` | Retrieve an SMTP transcript |
+| `GET` | `/dash/projects/{project}/emails/{id}/attempts/{attempt_id}/transcript` | `get_transcript` | Retrieve an attempt transcript |
 | `GET` | `/dash/projects/{project}/emails/{id}/tracking` | `get_email_tracking` | Retrieve an email's opens and clicks |
 | `GET` | `/dash/projects/{project}/metrics` | `get_metrics` | Retrieve delivery metrics |
 | `GET` | `/dash/projects/{project}/metrics/providers` | `get_provider_metrics` | Retrieve deliverability by mailbox provider |
@@ -213,7 +216,7 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 |---|---|---|---|
 | `GET` | `/dash/orgs` | `list_orgs` | The orgs of the logged-in user. |
 | `POST` | `/dash/orgs` | `create_org` | A new org on the free plan, owned by the logged-in user, with a `Default` project. |
-| `DELETE` | `/dash/orgs/{org}` | `delete_org` | Deletes the org (owners). Its keys, queued mail, domains and invites stop at once; its data is purged after the grace (`retention.toml [global] deleted_org_purge`). |
+| `DELETE` | `/dash/orgs/{org}` | `delete_org` | Deletes the org (owners). Its keys, queued mail, domains and invites stop at once; its data is purged after the grace (`retention.toml [global] deleted_org_purge`). A subscription canceled at the end of its period is queued for revocation at once (the rest of the period is lost); one that renews is canceled in the billing portal first. Deleting an org deleted already answers as the first time (a double click). |
 | `PATCH` | `/dash/orgs/{org}` | `rename_org` |  |
 | `GET` | `/dash/orgs/{org}/audit` | `list_audit_entries` | List the organization's audit log |
 | `GET` | `/dash/orgs/{org}/export` | `export_org` | The org and its account data, with mail since `since`. |
@@ -221,7 +224,7 @@ This inventory contains **193 operations across 138 paths**, read from `openapi/
 | `POST` | `/dash/orgs/{org}/invites` | `invite` | Invites an address; the mail asks them to log in with it, which makes them a member. |
 | `DELETE` | `/dash/orgs/{org}/invites/{id}` | `revoke_invite` |  |
 | `GET` | `/dash/orgs/{org}/members` | `list_members` |  |
-| `DELETE` | `/dash/orgs/{org}/members/{user}` | `remove_member` |  |
+| `DELETE` | `/dash/orgs/{org}/members/{user}` | `remove_member` | Removes a member (`manage`; owners only by owners), or, with the caller's own id, leaves the org (any role). The last owner stays. |
 | `PATCH` | `/dash/orgs/{org}/members/{user}` | `set_member_role` |  |
 | `GET` | `/dash/orgs/{org}/projects` | `list_projects` |  |
 | `POST` | `/dash/orgs/{org}/projects` | `create_project` |  |

@@ -2,7 +2,7 @@
 
 Project-scoped bearer API keys authenticate these resource routes. Individual operations enforce sending/full-access permissions, sender restrictions, rate limits, and resource ownership.
 
-This inventory contains **131 operations across 90 paths**, read from `openapi/openapi.json` in the source evidence snapshot. It is a route index; the source contract defines request bodies, schemas, responses, and exact authorization.
+This inventory contains **132 operations across 91 paths**, read from `openapi/openapi.json` in the source evidence snapshot. It is a route index; the source contract defines request bodies, schemas, responses, and exact authorization.
 
 ## Resource index
 
@@ -12,7 +12,7 @@ This inventory contains **131 operations across 90 paths**, read from `openapi/o
 | [audiences](#audiences) | 9 |
 | [broadcasts](#broadcasts) | 20 |
 | [contacts](#contacts) | 16 |
-| [domains](#domains) | 8 |
+| [domains](#domains) | 9 |
 | [emails](#emails) | 8 |
 | [events](#events) | 3 |
 | [exx](#exx) | 12 |
@@ -103,6 +103,7 @@ This inventory contains **131 operations across 90 paths**, read from `openapi/o
 | `GET` | `/domains/{id}/dmarc` | `get_dmarc_summary` | Summarize a domain's DMARC reports |
 | `GET` | `/domains/{id}/dmarc/reports` | `list_dmarc_reports` | List a domain's DMARC reports |
 | `POST` | `/domains/{id}/verify` | `verify_domain` | Verify a domain |
+| `GET` | `/regions` | `list_regions` | List sending regions |
 
 ## emails
 
@@ -131,7 +132,7 @@ This inventory contains **131 operations across 90 paths**, read from `openapi/o
 |---|---|---|---|
 | `POST` | `/emails/verify` | `verify_email` | Verify address quality |
 | `GET` | `/emails/{id}/attempts` | `list_attempts` | List delivery attempts |
-| `GET` | `/emails/{id}/attempts/{attempt_id}/transcript` | `get_transcript` | Retrieve an SMTP transcript |
+| `GET` | `/emails/{id}/attempts/{attempt_id}/transcript` | `get_transcript` | Retrieve an attempt transcript |
 | `GET` | `/emails/{id}/tracking` | `get_email_tracking` | Retrieve an email's opens and clicks |
 | `GET` | `/metrics` | `get_metrics` | Retrieve delivery metrics |
 | `GET` | `/metrics/providers` | `get_provider_metrics` | Retrieve deliverability by mailbox provider |

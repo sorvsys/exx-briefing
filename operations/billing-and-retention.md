@@ -4,7 +4,7 @@ The software separates request rate, accepted sending volume, receiving budget, 
 
 ## Plans and usage
 
-Plan definitions live in the source pricing specification and are loaded by the sending and billing services. The source includes free, paid, and enterprise plan behavior, including rates, included volumes, limits, and overage policy. Checkout and customer portal routes use the configured billing integration.
+Plan definitions live in the source pricing specification and are loaded by the sending and billing services. The source includes free, paid, and enterprise plan behavior, including rates, included volumes, limits, and overage policy. Broadcasts are part of every plan, Free included, within the plan's sending limits. Checkout and customer portal routes use the configured billing integration.
 
 Sending volume counts accepted recipients that are neither suppressed nor test addresses. A message addressed to several billable recipients contributes several units. A later SMTP bounce does not change the fact that the recipient was accepted by the sending platform.
 
@@ -27,7 +27,9 @@ Subscription webhooks are signature-checked and deduplicated before updating loc
 
 The metering worker compares cumulative daily accepted usage with its reported watermark. It sends the unreported amount with its configured event identity, then advances the local record after acceptance by the billing service. Failures leave usage for a later retry.
 
-Billing credentials, product and meter identities, and webhook endpoints are part of the handover inventory. Source code and pricing configuration do not establish the balance, ownership, or transferable status of an external billing account.
+Deleting an organization revokes its billing subscriptions once its last usage has been metered, retrying with backoff and alerting after repeated failures.
+
+Billing credentials, product and meter identities, and webhook endpoints are deployment configuration. The billing account itself does not transfer in a sale; a buyer connects its own ([sale terms](../buyer/README.md#sale-terms)). Source code and pricing configuration do not establish the balance, ownership, or transferable status of an external billing account.
 
 ## Retention policy
 
@@ -51,6 +53,7 @@ The following values come from the inspected `docs/specs/retention.toml`. They d
 | Finished contact-import jobs, source files and error reports | 7 days after completion | Global |
 | Contact erasure completion policy | 24 hours from request | Personal data, hidden immediately |
 | Deleted-organization hard purge grace | 7 days | Organization |
+| SES relay feedback events never applied to a project | 14 days from arrival | Global; applied events follow their organization's mail retention |
 
 ## Enforcement
 

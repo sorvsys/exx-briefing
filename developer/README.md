@@ -6,7 +6,7 @@ Applications integrate through the public HTTP API, authenticated SMTP, language
 
 The public API uses a bearer API key. Keys belong to a project and carry either sending or full access. A sending key can also restrict the sender domain and bind a traffic stream. Key creation reveals the secret once; storage keeps a keyed digest.
 
-The API exposes email sending and receiving, domains, keys, webhooks, templates, contacts, properties, segments, topics, broadcasts, application events, workflows, suppressions, and delivery metrics. [The public catalog](../reference/api-catalog.md) lists every method, route, operation ID, and summary in the inspected contract.
+The API exposes email sending and receiving, domains and sending regions, keys, webhooks, templates, contacts, properties, segments, topics, broadcasts, application events, workflows, suppressions, and delivery metrics. [The public catalog](../reference/api-catalog.md) lists every method, route, operation ID, and summary in the inspected contract.
 
 The dashboard and operator APIs have separate contracts and authentication. The [dashboard catalog](../reference/dashboard-api.md) includes session-based resource access and account management. The [operator catalog](../reference/operator-api.md) covers staff authentication, review, infrastructure, and controls.
 
@@ -31,6 +31,8 @@ Idempotency-Key: order-receipt-4821
 
 The sender must be authorized for a verified project domain or the restricted sandbox sender. A successful response supplies an email ID. Delivery status, attempts, and transcripts are read through the email endpoints; events provide asynchronous notification.
 
+Each attempt carries a `transport`: `exx` when the platform's own MTA delivered it, `relay` when it was handed to the SES relay. A relay attempt's transcript has `kind: "relay"` and lists the handoff and the relay's events instead of an SMTP conversation. Clients should treat an unknown `transport` value as informational, and match feedback on the email `id`, because the relay may replace `Message-ID`.
+
 ### Request behavior
 
 | Concern | Contract behavior | Integration consequence |
@@ -42,6 +44,8 @@ The sender must be authorized for a verified project domain or the restricted sa
 | Pagination | Resource lists use bounded cursor pagination | Continue with the returned cursor instead of assuming one complete page |
 | Errors | Structured names, HTTP status, and request correlation identify failures | Preserve the error name and request ID in support logs |
 | Batch sending | Requests are prepared before a shared acceptance commit | A validation failure can refuse the batch without partially accepted message rows |
+| Unknown fields | Every create and update refuses a field it does not know with a `400` naming the field | Send only documented keys; a typo fails instead of saving the wrong thing |
+| Sending region | `region` on `POST /domains` and `PATCH /domains/{id}`; `GET /regions` lists each region and whether it is open | A closed region answers `422 exx_region_unavailable`; a code that is not a sending region answers `invalid_region` |
 
 ## SDKs
 
@@ -66,7 +70,7 @@ The submission parser preserves supported content and attachments, determines en
 
 Resend clients can use the shared HTTP resources by configuring the API base URL and key. Compatibility is backed by contract tests for Resend SDKs and the project's own SDKs. Supported request and response shapes, signatures, and error mappings are described in the source API contract.
 
-exx.sh adds transcripts, attempt details, suppressions, provider metrics, address verification, dynamic selection, workflow resources, and operational controls. These extensions do not imply compatibility with every Resend product. In particular, exx.sh workflows use `/workflows` and their own definition schema.
+exx.sh adds transcripts, attempt details and transports, sending regions, suppressions, provider metrics, address verification, dynamic selection, workflow resources, and operational controls. These extensions do not imply compatibility with every Resend product. In particular, exx.sh workflows use `/workflows` and their own definition schema. Domain regions follow exx.sh's list rather than Resend's: a Resend region such as `eu-west-1` is accepted only while that region is open on exx.sh, and Singapore (`ap-southeast-1`) is the default when `region` is left out. Headers starting with `X-SES-` are refused on an API send and removed from SMTP submissions.
 
 ## Hosted MCP
 
